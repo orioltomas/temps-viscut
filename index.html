@@ -13,43 +13,11 @@
 </style>
 <title>Quant de temps fa que hi ets?</title>
 <style>
+  /* Pàgina sempre fosca: pedra i coure envellit — sundial / astrolabi.
+     !important perquè el visor d'artifacts injecta color-scheme en línia
+     quan hi ha el tema clar actiu, i faria sortir clars els menús i les barres. */
   :root {
-    color-scheme: light;
-    /* Palette: pedra i coure envellit — sundial / astrolabi */
-    --ground: #EAEBE5;
-    --panel: #F6F6F2;
-    --panel-edge: #D3D6CD;
-    --ink: #1A211E;
-    --ink-soft: #5B665F;
-    --ink-faint: #8B958D;
-    --verdigris: #2F7F71;
-    --copper: #B0693A;
-    --rule: rgba(26, 33, 30, 0.10);
-    --shadow: 0 1px 2px rgba(26,33,30,.05), 0 12px 32px -18px rgba(26,33,30,.35);
-
-    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-    --sans: ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root {
-      color-scheme: dark;
-      --ground: #131A18;
-      --panel: #1B2321;
-      --panel-edge: #2B3532;
-      --ink: #E8EAE4;
-      --ink-soft: #A0ADA6;
-      --ink-faint: #6F7C76;
-      --verdigris: #55B3A1;
-      --copper: #D68F5C;
-      --rule: rgba(232, 234, 228, 0.12);
-      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 16px 40px -20px rgba(0,0,0,.7);
-    }
-  }
-
-  :root[data-theme="dark"] {
-    color-scheme: dark;
+    color-scheme: dark !important;
     --ground: #131A18;
     --panel: #1B2321;
     --panel-edge: #2B3532;
@@ -60,23 +28,16 @@
     --copper: #D68F5C;
     --rule: rgba(232, 234, 228, 0.12);
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 16px 40px -20px rgba(0,0,0,.7);
-  }
 
-  :root[data-theme="light"] {
-    color-scheme: light;
-    --ground: #EAEBE5;
-    --panel: #F6F6F2;
-    --panel-edge: #D3D6CD;
-    --ink: #1A211E;
-    --ink-soft: #5B665F;
-    --ink-faint: #8B958D;
-    --verdigris: #2F7F71;
-    --copper: #B0693A;
-    --rule: rgba(26, 33, 30, 0.10);
-    --shadow: 0 1px 2px rgba(26,33,30,.05), 0 12px 32px -18px rgba(26,33,30,.35);
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   }
 
   body {
+    /* que el fons cobreixi tota l'alçada visible, encara que el contingut sigui curt */
+    min-height: 100vh;
+    min-height: 100dvh;
     background: var(--ground);
     color: var(--ink);
     font-family: var(--sans);
