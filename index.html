@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Calculadora d'edat: a partir de la data de naixement, mostra el temps viscut en anys, mesos, setmanes, dies o hores." />
+<style>
+  /* reset mínim */
+  *, *::before, *::after { box-sizing: border-box; }
+  * { margin: 0; padding: 0; }
+  img, svg { max-width: 100%; }
+  button, input, select { font: inherit; color: inherit; }
+</style>
+<title>Quant de temps fa que hi ets?</title>
+<style>
+  :root {
+    color-scheme: light;
+    /* Palette: pedra i coure envellit — sundial / astrolabi */
+    --ground: #EAEBE5;
+    --panel: #F6F6F2;
+    --panel-edge: #D3D6CD;
+    --ink: #1A211E;
+    --ink-soft: #5B665F;
+    --ink-faint: #8B958D;
+    --verdigris: #2F7F71;
+    --copper: #B0693A;
+    --rule: rgba(26, 33, 30, 0.10);
+    --shadow: 0 1px 2px rgba(26,33,30,.05), 0 12px 32px -18px rgba(26,33,30,.35);
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --ground: #131A18;
+      --panel: #1B2321;
+      --panel-edge: #2B3532;
+      --ink: #E8EAE4;
+      --ink-soft: #A0ADA6;
+      --ink-faint: #6F7C76;
+      --verdigris: #55B3A1;
+      --copper: #D68F5C;
+      --rule: rgba(232, 234, 228, 0.12);
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 16px 40px -20px rgba(0,0,0,.7);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --ground: #131A18;
+    --panel: #1B2321;
+    --panel-edge: #2B3532;
+    --ink: #E8EAE4;
+    --ink-soft: #A0ADA6;
+    --ink-faint: #6F7C76;
+    --verdigris: #55B3A1;
+    --copper: #D68F5C;
+    --rule: rgba(232, 234, 228, 0.12);
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 16px 40px -20px rgba(0,0,0,.7);
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --ground: #EAEBE5;
+    --panel: #F6F6F2;
+    --panel-edge: #D3D6CD;
+    --ink: #1A211E;
+    --ink-soft: #5B665F;
+    --ink-faint: #8B958D;
+    --verdigris: #2F7F71;
+    --copper: #B0693A;
+    --rule: rgba(26, 33, 30, 0.10);
+    --shadow: 0 1px 2px rgba(26,33,30,.05), 0 12px 32px -18px rgba(26,33,30,.35);
+  }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.55;
+  }
+
+  .stage {
+    max-width: 46rem;
+    margin: 0 auto;
+    padding: clamp(1.25rem, 3.5vw, 2.25rem) clamp(1.1rem, 5vw, 2rem) 4rem;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(1.75rem, 4vw, 2.5rem);
+  }
+
+  /* ---- capçalera ---- */
+  /* el títol s'acosta al panell: no necessita el mateix aire que hi ha entre seccions */
+  header { margin-bottom: -.85rem; }
+
+  h1 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(1.25rem, 5.2vw, 2.9rem);
+    line-height: 1.15;
+    letter-spacing: -.015em;
+    white-space: nowrap;
+  }
+  h1 em {
+    font-style: italic;
+    color: var(--copper);
+  }
+
+  /* ---- controls ---- */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1.25rem 2.5rem;
+    padding: 1.25rem 1.35rem 1rem;
+    background: var(--panel);
+    border: 1px solid var(--panel-edge);
+    border-radius: 3px;
+    box-shadow: var(--shadow);
+  }
+
+  /* min-width: 0 perquè els botons puguin ajustar-se en pantalles estretes */
+  .field { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+  /* banda de control d'alçada fixa: alinea la data i els botons a la mateixa franja */
+  .control-row { display: flex; align-items: center; min-height: 2.5rem; }
+  .label {
+    font-family: var(--mono);
+    font-size: .68rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+
+  /* selector de data en tres camps */
+  .datefield {
+    display: flex;
+    align-items: baseline;
+    gap: .1rem;
+    width: fit-content;
+    border-bottom: 1.5px solid var(--panel-edge);
+    padding: .2rem .1rem .35rem;
+    transition: border-color .2s ease, box-shadow .2s ease;
+  }
+  .datefield:hover { border-bottom-color: var(--ink-faint); }
+  .datefield:focus-within {
+    border-bottom-color: var(--verdigris);
+    box-shadow: 0 1.5px 0 var(--verdigris);
+  }
+  .datefield.is-invalid { border-bottom-color: var(--copper); }
+
+  .seg {
+    box-sizing: border-box;
+    font-family: var(--serif);
+    font-size: 1.15rem;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    background: transparent;
+    border: 0;
+    padding: 0 .2rem;
+    border-radius: 2px;
+  }
+  .seg:focus { outline: none; background: color-mix(in srgb, var(--verdigris) 14%, transparent); }
+  .seg::placeholder { color: var(--ink-faint); font-family: var(--mono); font-size: .82rem; letter-spacing: .06em; }
+  .seg-day { width: 2.6ch; text-align: center; }
+  .seg-year { width: 4.6ch; text-align: center; }
+  .seg-month {
+    appearance: none;
+    -webkit-appearance: none;
+    text-align: center;
+    text-align-last: center;
+    cursor: pointer;
+    min-width: 3.5ch; /* l'amplada exacta la calcula el JS segons el mes triat */
+  }
+  .seg-month:invalid { color: var(--ink-faint); font-family: var(--mono); font-size: .82rem; letter-spacing: .06em; }
+  .seg-month option { color: var(--ink); background: var(--panel); font-family: var(--sans); font-size: .95rem; }
+  .sep { color: var(--ink-faint); font-family: var(--serif); font-size: 1.05rem; user-select: none; }
+
+  .hint {
+    flex: 0 0 100%;
+    margin-top: -.75rem;
+    font-family: var(--mono);
+    font-size: .68rem;
+    letter-spacing: .04em;
+    color: var(--ink-faint);
+    min-height: 1em;
+  }
+  .hint.warn { color: var(--copper); }
+
+  .units { display: flex; flex-wrap: wrap; gap: .3rem; }
+  .unit {
+    font-family: var(--sans);
+    font-size: .82rem;
+    letter-spacing: .01em;
+    color: var(--ink-soft);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    padding: .45rem .85rem;
+    cursor: pointer;
+    transition: color .18s ease, background .18s ease, border-color .18s ease;
+  }
+  .unit:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 5%, transparent); }
+  .unit:focus-visible { outline: 2px solid var(--verdigris); outline-offset: 2px; }
+  .unit[aria-pressed="true"] {
+    color: var(--panel);
+    background: var(--verdigris);
+    border-color: var(--verdigris);
+  }
+
+  /* ---- lectura principal ---- */
+  .readout { padding-top: .5rem; }
+  .figure {
+    display: flex;
+    align-items: baseline;
+    gap: .6rem;
+    flex-wrap: wrap;
+  }
+  #value {
+    font-family: var(--serif);
+    font-size: clamp(4rem, 17vw, 8rem);
+    line-height: .9;
+    letter-spacing: -.035em;
+    font-variant-numeric: tabular-nums;
+    color: var(--copper);
+  }
+  #value.buit { color: var(--ink-faint); font-size: clamp(3rem, 11vw, 5rem); }
+  #unitName {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: clamp(1.3rem, 4vw, 1.9rem);
+    color: var(--ink-soft);
+  }
+  .exact {
+    margin-top: 1rem;
+    font-size: 1.02rem;
+    color: var(--ink-soft);
+    max-width: 40ch;
+    text-wrap: pretty;
+  }
+  .exact strong { color: var(--ink); font-weight: 600; }
+
+  /* ---- detalls ---- */
+  .details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .details[hidden] { display: none; }
+  .stat {
+    background: var(--ground);
+    padding: 1.15rem 1.2rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: .3rem;
+  }
+  .stat-value {
+    font-family: var(--serif);
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.01em;
+  }
+  .stat-note { font-size: .85rem; color: var(--ink-faint); }
+
+  .stat-birthday { flex-direction: row; align-items: center; gap: .95rem; }
+  .ring { flex: none; }
+  .ring circle { fill: none; stroke-width: 3.5; }
+  .ring .track { stroke: var(--rule); }
+  .ring .arc {
+    stroke: var(--verdigris);
+    stroke-linecap: round;
+    transform: rotate(-90deg);
+    transform-origin: 50% 50%;
+    transition: stroke-dashoffset .7s cubic-bezier(.22,.7,.3,1);
+  }
+  .stat-birthday .col { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+
+  .note {
+    font-family: var(--mono);
+    font-size: .72rem;
+    letter-spacing: .04em;
+    color: var(--ink-faint);
+  }
+  .note.warn { color: var(--copper); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <header>
+    <h1>Quant de temps fa <em>que hi ets?</em></h1>
+  </header>
+
+  <div class="controls">
+    <div class="field">
+      <span class="label" id="dateLabel">Data de naixement</span>
+      <div class="control-row">
+        <div class="datefield" id="datefield" role="group" aria-labelledby="dateLabel">
+          <input class="seg seg-day" id="segDay" type="text" inputmode="numeric" maxlength="2"
+                 placeholder="DD" aria-label="Dia" autocomplete="bday-day" />
+          <span class="sep" aria-hidden="true">/</span>
+          <select class="seg seg-month" id="segMonth" aria-label="Mes" autocomplete="bday-month" required>
+            <option value="" disabled selected>MES</option>
+          </select>
+          <span class="sep" aria-hidden="true">/</span>
+          <input class="seg seg-year" id="segYear" type="text" inputmode="numeric" maxlength="4"
+                 placeholder="AAAA" aria-label="Any" autocomplete="bday-year" />
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <span class="label" id="unitsLabel">Mostra-ho en</span>
+      <div class="control-row units" role="group" aria-labelledby="unitsLabel">
+        <button type="button" class="unit" data-unit="years" aria-pressed="true">Anys</button>
+        <button type="button" class="unit" data-unit="months" aria-pressed="false">Mesos</button>
+        <button type="button" class="unit" data-unit="weeks" aria-pressed="false">Setmanes</button>
+        <button type="button" class="unit" data-unit="days" aria-pressed="false">Dies</button>
+        <button type="button" class="unit" data-unit="hours" aria-pressed="false">Hores</button>
+      </div>
+    </div>
+
+    <p class="hint" id="hint"></p>
+  </div>
+
+  <section class="readout" aria-live="polite">
+    <p class="figure">
+      <span id="value">—</span>
+      <span id="unitName">anys</span>
+    </p>
+    <p class="exact" id="exact">Tria la teva data de naixement i te'n faig els comptes.</p>
+  </section>
+
+  <section class="details" id="details" hidden>
+    <div class="stat">
+      <span class="label">Vas néixer</span>
+      <span class="stat-value" id="weekday">—</span>
+      <span class="stat-note" id="birthDate"></span>
+    </div>
+    <div class="stat stat-birthday">
+      <svg class="ring" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true">
+        <circle class="track" cx="26" cy="26" r="22"></circle>
+        <circle class="arc" id="arc" cx="26" cy="26" r="22" stroke-dasharray="138.2" stroke-dashoffset="138.2"></circle>
+      </svg>
+      <div class="col">
+        <span class="label">Proper aniversari</span>
+        <span class="stat-value" id="nextDays">—</span>
+        <span class="stat-note" id="nextNote"></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const MESOS = ["gener","febrer","març","abril","maig","juny","juliol","agost","setembre","octubre","novembre","desembre"];
+  const DIES = ["diumenge","dilluns","dimarts","dimecres","dijous","divendres","dissabte"];
+  const RADI = 22, PERIMETRE = 2 * Math.PI * RADI;
+  const UNITATS = {
+    years: { sing: "any", pl: "anys" },
+    months: { sing: "mes", pl: "mesos" },
+    weeks: { sing: "setmana", pl: "setmanes" },
+    days: { sing: "dia", pl: "dies" },
+    hours: { sing: "hora", pl: "hores" },
+  };
+
+  const datefield = document.getElementById("datefield");
+  const segDay = document.getElementById("segDay");
+  const segMonth = document.getElementById("segMonth");
+  const segYear = document.getElementById("segYear");
+  const hint = document.getElementById("hint");
+  const valueEl = document.getElementById("value");
+  const unitNameEl = document.getElementById("unitName");
+  const exactEl = document.getElementById("exact");
+  const details = document.getElementById("details");
+  const arc = document.getElementById("arc");
+  const units = [...document.querySelectorAll(".unit")];
+
+  let unitat = "years";
+  let anterior = 0;
+
+  arc.setAttribute("stroke-dasharray", PERIMETRE.toFixed(1));
+  arc.setAttribute("stroke-dashoffset", PERIMETRE.toFixed(1));
+
+  MESOS.forEach((nom, i) => {
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = nom;
+    segMonth.append(opt);
+  });
+
+  // El desplegable del mes s'ajusta al text visible perquè la data es llegeixi
+  // com una línia contínua i no com una columna amb forats.
+  const regle = document.createElement("span");
+  regle.setAttribute("aria-hidden", "true");
+  regle.style.cssText = "position:absolute;top:-100vh;left:0;visibility:hidden;white-space:pre;";
+  document.body.append(regle);
+
+  function ajustaAmpladaMes() {
+    const estil = getComputedStyle(segMonth);
+    regle.style.fontFamily = estil.fontFamily;
+    regle.style.fontSize = estil.fontSize;
+    regle.style.fontStyle = estil.fontStyle;
+    regle.style.fontWeight = estil.fontWeight;
+    regle.style.letterSpacing = estil.letterSpacing;
+    regle.textContent = segMonth.selectedOptions[0].textContent;
+    segMonth.style.width = Math.ceil(regle.getBoundingClientRect().width) + 12 + "px";
+  }
+
+  function diesDelMes(mes, any) {
+    return new Date(any || 2024, mes + 1, 0).getDate();
+  }
+  function diesEntre(a, b) {
+    const ua = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+    const ub = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+    return Math.round((ub - ua) / 86400000);
+  }
+  function num(n) { return n.toLocaleString("ca-ES"); }
+  function plural(n, sing, pl) { return n === 1 ? `${num(n)} ${sing}` : `${num(n)} ${pl}`; }
+  function deMes(i) { return "aeiouàèéíòóú".includes(MESOS[i][0]) ? `d'${MESOS[i]}` : `de ${MESOS[i]}`; }
+
+  function desglossa(neix, ara) {
+    let anys = ara.getFullYear() - neix.getFullYear();
+    let mesos = ara.getMonth() - neix.getMonth();
+    let dies = ara.getDate() - neix.getDate();
+    if (dies < 0) {
+      mesos--;
+      dies += new Date(ara.getFullYear(), ara.getMonth(), 0).getDate();
+    }
+    if (mesos < 0) { mesos += 12; anys--; }
+    return { anys, mesos, dies };
+  }
+
+  function compta(desti) {
+    const inici = anterior;
+    anterior = desti;
+    const reduir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduir || inici === desti) { valueEl.textContent = num(desti); return; }
+    const durada = 600, t0 = performance.now();
+    function pas(t) {
+      const p = Math.min((t - t0) / durada, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      valueEl.textContent = num(Math.round(inici + (desti - inici) * eased));
+      if (p < 1) requestAnimationFrame(pas);
+    }
+    requestAnimationFrame(pas);
+  }
+
+  function buida(missatge, avis) {
+    valueEl.textContent = "—";
+    valueEl.classList.add("buit");
+    anterior = 0;
+    unitNameEl.textContent = UNITATS[unitat].pl;
+    exactEl.innerHTML = "";
+    exactEl.textContent = missatge;
+    exactEl.className = avis ? "exact note warn" : "exact";
+    details.hidden = true;
+  }
+
+  function llegeixData() {
+    const d = parseInt(segDay.value, 10);
+    const m = segMonth.value === "" ? NaN : parseInt(segMonth.value, 10);
+    const y = segYear.value.length === 4 ? parseInt(segYear.value, 10) : NaN;
+    if (isNaN(d) || isNaN(m) || isNaN(y)) return { estat: "incompleta" };
+    if (d < 1) return { estat: "error", missatge: "El dia comença per l'1." };
+    const max = diesDelMes(m, y);
+    if (d > max) return { estat: "error", missatge: `El ${MESOS[m]} de ${y} té ${max} dies.` };
+    const data = new Date(y, m, d);
+    if (diesEntre(data, new Date()) < 0) return { estat: "futur" };
+    return { estat: "ok", data };
+  }
+
+  function actualitza() {
+    const lectura = llegeixData();
+    datefield.classList.toggle("is-invalid", lectura.estat === "error" || lectura.estat === "futur");
+    hint.className = "hint";
+    hint.textContent = "";
+
+    if (lectura.estat === "incompleta") {
+      buida("Escriu la teva data de naixement i te'n faig els comptes.", false);
+      return;
+    }
+    if (lectura.estat === "error") {
+      hint.className = "hint warn";
+      hint.textContent = lectura.missatge;
+      buida("Revisa la data: encara no em quadra.", true);
+      return;
+    }
+    if (lectura.estat === "futur") {
+      hint.className = "hint warn";
+      hint.textContent = "Aquesta data encara no ha arribat.";
+      buida("Prova-ho amb una data passada.", true);
+      return;
+    }
+
+    const neix = lectura.data;
+    const ara = new Date();
+
+    const { anys, mesos, dies } = desglossa(neix, ara);
+    const totalDies = diesEntre(neix, ara);
+    const totalMesos = anys * 12 + mesos;
+
+    const totals = {
+      years: anys,
+      months: totalMesos,
+      weeks: Math.floor(totalDies / 7),
+      days: totalDies,
+      hours: totalDies * 24,
+    };
+    const total = totals[unitat];
+    valueEl.classList.remove("buit");
+    compta(total);
+    unitNameEl.textContent = total === 1 ? UNITATS[unitat].sing : UNITATS[unitat].pl;
+
+    exactEl.className = "exact";
+    exactEl.innerHTML = `Exactament <strong>${plural(anys, "any", "anys")}</strong>, ` +
+      `<strong>${plural(mesos, "mes", "mesos")}</strong> i <strong>${plural(dies, "dia", "dies")}</strong>.`;
+
+    // Detalls
+    document.getElementById("weekday").textContent = "un " + DIES[neix.getDay()];
+    document.getElementById("birthDate").textContent = `${neix.getDate()} ${deMes(neix.getMonth())} de ${neix.getFullYear()}`;
+
+    // Proper aniversari
+    const anivAquest = new Date(ara.getFullYear(), neix.getMonth(), neix.getDate());
+    const passat = diesEntre(anivAquest, ara) >= 0;
+    const seguent = passat ? new Date(ara.getFullYear() + 1, neix.getMonth(), neix.getDate()) : anivAquest;
+    const anterior_ = passat ? anivAquest : new Date(ara.getFullYear() - 1, neix.getMonth(), neix.getDate());
+    const falten = diesEntre(ara, seguent);
+    const cicle = diesEntre(anterior_, seguent);
+    const progres = cicle > 0 ? Math.min(Math.max((cicle - falten) / cicle, 0), 1) : 0;
+
+    const nextDays = document.getElementById("nextDays");
+    const nextNote = document.getElementById("nextNote");
+    if (falten === 0) {
+      nextDays.textContent = "és avui!";
+      nextNote.textContent = `Felicitats: ${plural(anys, "any", "anys")}.`;
+    } else {
+      nextDays.textContent = `d'aquí a ${plural(falten, "dia", "dies")}`;
+      nextNote.textContent = `Faràs ${plural(anys + 1, "any", "anys")} el ${seguent.getDate()} ${deMes(seguent.getMonth())}.`;
+    }
+    arc.setAttribute("stroke-dashoffset", (PERIMETRE * (1 - progres)).toFixed(2));
+
+    details.hidden = false;
+  }
+
+  /* ---- comportament del selector de data ---- */
+  function nomesDigits(el) {
+    const net = el.value.replace(/\D/g, "");
+    if (net !== el.value) el.value = net;
+  }
+
+  segDay.addEventListener("input", () => {
+    nomesDigits(segDay);
+    actualitza();
+    if (segDay.value.length === 2 || parseInt(segDay.value, 10) > 3) segMonth.focus();
+  });
+
+  segMonth.addEventListener("change", () => {
+    ajustaAmpladaMes();
+    actualitza();
+    if (!segYear.value) segYear.focus();
+  });
+
+  segYear.addEventListener("input", () => {
+    nomesDigits(segYear);
+    actualitza();
+  });
+
+  segDay.addEventListener("blur", () => {
+    if (segDay.value.length === 1) segDay.value = "0" + segDay.value;
+    actualitza();
+  });
+
+  [segDay, segYear].forEach((el) => el.addEventListener("focus", () => el.select()));
+
+  segMonth.addEventListener("keydown", (e) => {
+    if (e.key === "Backspace" && segMonth.value === "") segDay.focus();
+  });
+  segYear.addEventListener("keydown", (e) => {
+    if (e.key === "Backspace" && segYear.value === "") { e.preventDefault(); segMonth.focus(); }
+  });
+
+  function fletxes(el, min, maxFn, farciment) {
+    el.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      e.preventDefault();
+      const max = maxFn();
+      const puja = e.key === "ArrowUp";
+      let v = parseInt(el.value, 10);
+      v = isNaN(v) ? (puja ? min : max) : v + (puja ? 1 : -1);
+      if (v > max) v = min;
+      if (v < min) v = max;
+      el.value = String(v).padStart(farciment, "0");
+      actualitza();
+    });
+  }
+  fletxes(segDay, 1, () => diesDelMes(parseInt(segMonth.value, 10) || 0, parseInt(segYear.value, 10)), 2);
+  fletxes(segYear, 1900, () => new Date().getFullYear(), 4);
+
+  // Enganxar una data sencera: 12/03/1991, 12-3-1991 o 1991-03-12
+  datefield.addEventListener("paste", (e) => {
+    const text = (e.clipboardData || window.clipboardData).getData("text").trim();
+    const iso = text.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+    const local = text.match(/^(\d{1,2})[-/.\s](\d{1,2})[-/.\s](\d{4})$/);
+    if (!iso && !local) return;
+    e.preventDefault();
+    const [any, mes, dia] = iso ? [+iso[1], +iso[2], +iso[3]] : [+local[3], +local[2], +local[1]];
+    if (mes < 1 || mes > 12) return;
+    segDay.value = String(dia).padStart(2, "0");
+    segMonth.value = String(mes - 1);
+    segYear.value = String(any);
+    ajustaAmpladaMes();
+    actualitza();
+  });
+
+  units.forEach((b) => {
+    b.addEventListener("click", () => {
+      unitat = b.dataset.unit;
+      units.forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+      anterior = 0;
+      actualitza();
+    });
+  });
+
+  ajustaAmpladaMes();
+  actualitza();
+</script>
+</body>
+</html>
