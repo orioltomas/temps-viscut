@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="description" content="Calculadora d'edat: a partir de la data de naixement, mostra el temps viscut en anys, mesos, setmanes, dies o hores." />
 <style>
-  /* reset mínim */
-  *, *::before, *::after { box-sizing: border-box; }
-  * { margin: 0; padding: 0; }
-  img, svg { max-width: 100%; }
-  button, input, select { font: inherit; color: inherit; }
+  /* Mateix reset que aplica l'esquelet dels artifacts de claude.ai: només neteja
+     el body i deixa intactes els marges per defecte d'h1 i p, dels quals depenen
+     els espaiats del disseny. No hi posis un reset universal de marges. */
+  :root { color-scheme: light }
+  body { margin: 0; padding: 0; font: 14px -apple-system, BlinkMacSystemFont, sans-serif; background: #faf9f5; color: #141413 }
+  img { max-width: 100% }
 </style>
 <title>Quant de temps fa que hi ets?</title>
 <style>
